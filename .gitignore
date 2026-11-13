@@ -1,0 +1,12 @@
+# Visual Studio and IDE state
+.vs/
+.idea/
+*.suo
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Node and frontend build output
+**/node_modules/
+**/dist/

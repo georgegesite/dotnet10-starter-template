@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="dotnet10-starter.client/dotnet10-starter.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="dotnet10-starter.Server/dotnet10-starter.Server.csproj" />
+</Solution>
