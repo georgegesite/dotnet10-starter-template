@@ -2,17 +2,16 @@
 
 ## Project Structure
 
-This repository is a .NET 10 and React/Vite starter. `dotnet10-starter.Server/` contains the ASP.NET Core API, startup configuration, controllers, settings, and launch profiles. `dotnet10-starter.client/` contains the React app (`src/`), static public files (`public/`), Vite/ESLint configuration, and npm metadata. The root `dotnet10-starter.slnx` builds both projects. There are currently no test projects or test directories.
+This repository is a .NET 10 and React/Vite starter. `dotnet10-starter.Server/` contains the ASP.NET Core API, startup configuration, controllers, settings, and launch profiles. `dotnet10-starter.client/` contains the React app (`src/`), static public files (`public/`), Vite/ESLint configuration, and npm metadata. `dotnet10-starter.IntegrationTests/` exercises the public HTTP API with isolated SQLite databases. The root `dotnet10-starter.slnx` builds these projects.
 
 ## Build, Test, and Development
 
 - `dotnet build dotnet10-starter.slnx` restores and builds the server and client projects.
-- `dotnet run --project dotnet10-starter.Server` runs the ASP.NET Core host; its SPA proxy starts the Vite development server.
+- Follow [Local setup](README.md#local-setup) before running `dotnet run --project dotnet10-starter.Server`. The HTTPS launch profile starts the Vite development server through the SPA proxy.
+- `dotnet test dotnet10-starter.IntegrationTests` runs the API integration suite.
 - `cd dotnet10-starter.client; npm ci` installs the locked client dependencies.
 - `npm run dev` starts Vite independently; `npm run build` creates the production client bundle and `npm run preview` serves that bundle locally.
 - `npm run lint` runs ESLint on the client.
-
-No automated test suite is configured yet. If adding tests, place them in a clearly named test project or client test directory and document the command here.
 
 ## Coding Style & Naming
 
@@ -20,7 +19,7 @@ Follow the existing framework conventions: C# uses four-space indentation, Pasca
 
 ## Testing Guidelines
 
-There is no current test framework or coverage requirement. For changes, run `dotnet build dotnet10-starter.slnx` and, when changing client code, `npm run lint` and `npm run build`. Add focused automated tests alongside any new test infrastructure.
+For changes, run `dotnet build dotnet10-starter.slnx`. For API changes, run the integration suite. For client changes, run `npm run lint` and `npm run build`.
 
 ## Commits & Pull Requests
 
