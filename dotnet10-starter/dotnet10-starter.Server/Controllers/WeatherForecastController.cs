@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace dotnet10_starter.Server.Controllers
 {
     [ApiController]
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Route("[controller]")]
     public class WeatherForecastController : ControllerBase
     {

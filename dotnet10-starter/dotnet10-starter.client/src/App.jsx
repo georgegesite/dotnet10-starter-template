@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react'
+import AccountForm from './AccountForm'
+import { postAccountAction } from './accountApi'
 
 function WeatherMark() {
     return (
@@ -29,24 +31,119 @@ function formatDay(date) {
 }
 
 function App() {
+  const [account, setAccount] = useState()
+  const [sessionError, setSessionError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function restoreSession() {
+      try {
+        const response = await fetch('/api/auth/me', { signal: controller.signal })
+        if (response.status === 401) {
+          setAccount(null)
+          return
+        }
+        if (!response.ok) {
+          throw new Error('Session check failed.')
+        }
+        setAccount(await response.json())
+      } catch {
+        if (!controller.signal.aborted) {
+          setSessionError('We couldn’t check your session. Refresh the page to try again.')
+        }
+      }
+    }
+
+    restoreSession()
+    return () => controller.abort()
+  }, [])
+
+  const expireSession = useCallback(() => {
+    setAccount(null)
+    setSessionError('')
+    setNotice('Your session ended. Sign in again to view the forecast.')
+  }, [])
+
+  async function signOut() {
+    setSigningOut(true)
+    setSessionError('')
+    try {
+      const response = await postAccountAction('sign-out')
+      if (response.status === 401) {
+        expireSession()
+      } else if (response.ok) {
+        setAccount(null)
+        setNotice('You’re signed out.')
+      } else {
+        throw new Error('Sign-out failed.')
+      }
+    } catch {
+      setSessionError('We couldn’t sign you out. Please try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f5f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-12 flex flex-wrap items-center gap-3">
+          <WeatherMark />
+          <div>
+            <p className="text-sm font-bold tracking-[0.16em] text-slate-800">DAYLIGHT</p>
+            <p className="text-xs font-medium text-slate-500">A little forecast, a lot of clarity</p>
+          </div>
+          {account && (
+            <div className="flex min-w-0 flex-wrap items-center gap-3 sm:ml-auto">
+              <p className="break-all text-sm text-slate-700">{account.email}</p>
+              <button type="button" onClick={signOut} disabled={signingOut}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          )}
+        </header>
+
+        {sessionError && <p role="alert" className="mb-6 max-w-md rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{sessionError}</p>}
+        {account === undefined && !sessionError && <p role="status" className="text-sm text-slate-600">Checking your session…</p>}
+        {account === null && <AccountForm onSignIn={setAccount} notice={notice} />}
+        {account && <Forecast onSessionExpired={expireSession} />}
+      </div>
+    </main>
+  )
+}
+
+function Forecast({ onSessionExpired }) {
     const [forecasts, setForecasts] = useState();
     const [error, setError] = useState('');
 
     useEffect(() => {
+        const controller = new AbortController()
+
         async function loadForecast() {
             try {
-                const response = await fetch('weatherforecast');
+                const response = await fetch('/weatherforecast', { signal: controller.signal });
+                if (response.status === 401) {
+                    onSessionExpired()
+                    return
+                }
                 if (!response.ok) {
                     throw new Error('The forecast service is unavailable. Please try again shortly.');
                 }
                 setForecasts(await response.json());
             } catch {
-                setError('We couldn’t load the forecast. Make sure the ASP.NET backend is running, then refresh the page.');
+                if (!controller.signal.aborted) {
+                    setError('We couldn’t load the forecast. Refresh the page to try again.');
+                }
             }
         }
 
         loadForecast();
-    }, []);
+        return () => controller.abort()
+    }, [onSessionExpired]);
 
     const temperatures = forecasts?.map((forecast) => forecast.temperatureC) ?? [];
     const average = temperatures.length
@@ -54,16 +151,7 @@ function App() {
         : null;
 
     return (
-        <main className="min-h-screen bg-[#f5f7fb] px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
-            <div className="mx-auto max-w-5xl">
-                <header className="mb-12 flex items-center gap-3">
-                    <WeatherMark />
-                    <div>
-                        <p className="text-sm font-bold tracking-[0.16em] text-slate-800">DAYLIGHT</p>
-                        <p className="text-xs font-medium text-slate-500">A little forecast, a lot of clarity</p>
-                    </div>
-                </header>
-
+        <>
                 <section className="mb-8 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
                     <div>
                         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Your local outlook</p>
@@ -76,7 +164,7 @@ function App() {
                     </div>
                     <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{forecasts ? `${forecasts.length}-day outlook` : 'Forecast'}</p>
-                        <p className="mt-1 text-lg font-semibold text-slate-900">{average === null ? 'Loading…' : `${average}°C average`}</p>
+                        <p className="mt-1 text-lg font-semibold text-slate-900">{average === null ? (error ? 'Unavailable' : 'Loading…') : `${average}°C average`}</p>
                     </div>
                 </section>
 
@@ -86,7 +174,7 @@ function App() {
                             <h2 id="forecast-heading" className="text-lg font-semibold text-slate-900">Five day forecast</h2>
                             <p className="mt-1 text-sm text-slate-500">Temperature and conditions at a glance</p>
                         </div>
-                        <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Updated just now</span>
+                        {forecasts && <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Updated just now</span>}
                     </div>
 
                     {forecasts === undefined && !error && (
@@ -107,7 +195,7 @@ function App() {
                             {forecasts.map((forecast) => (
                                 <article key={forecast.date} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 sm:grid-cols-[1fr_1.4fr_1fr] sm:gap-6">
                                     <div className="flex items-center gap-3">
-                                <ForecastIcon summary={forecast.summary} />
+                                        <ForecastIcon summary={forecast.summary} />
                                         <div>
                                             <p className="font-semibold text-slate-900">{formatDay(forecast.date)}</p>
                                             <p className="text-xs text-slate-500">{new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${forecast.date}T12:00:00`))}</p>
@@ -130,8 +218,7 @@ function App() {
                 </section>
 
                 <footer className="py-7 text-center text-xs text-slate-400">Forecast data provided by your local Daylight demo service.</footer>
-            </div>
-        </main>
+        </>
     );
 }
 

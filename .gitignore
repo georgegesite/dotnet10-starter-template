@@ -10,3 +10,7 @@
 # Node and frontend build output
 **/node_modules/
 **/dist/
+
+# Local account database and SQLite sidecars
+**/accounts.db
+**/accounts.db-*

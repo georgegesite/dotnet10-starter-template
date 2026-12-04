@@ -1,6 +1,12 @@
-@dotnet10_starter.Server_HostAddress = http://localhost:5027
+@dotnet10_starter.Server_HostAddress = https://localhost:7059
 
-GET {{dotnet10_starter.Server_HostAddress}}/weatherforecast/
+GET {{dotnet10_starter.Server_HostAddress}}/api/auth/token
+Accept: application/json
+
+###
+
+# A signed-out request returns 401.
+GET {{dotnet10_starter.Server_HostAddress}}/weatherforecast
 Accept: application/json
 
 ###
