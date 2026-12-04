@@ -14,6 +14,27 @@ internal sealed class AccountApiFactory : WebApplicationFactory<WeatherForecastC
     private readonly SqliteConnection database =
         new($"Data Source=accounts-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False");
 
+    private AccountApiFactory()
+    {
+    }
+
+    public static async Task<AccountApiFactory> StartAsync()
+    {
+        var app = new AccountApiFactory();
+        try
+        {
+            await app.database.OpenAsync();
+            await using var scope = app.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.MigrateAsync();
+            return app;
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
@@ -22,9 +43,6 @@ internal sealed class AccountApiFactory : WebApplicationFactory<WeatherForecastC
 
     public HttpClient CreateBrowser()
     {
-        database.Open();
-        using var scope = Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.Migrate();
         return CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),

@@ -13,7 +13,7 @@ public class AccountApiTests
     [Fact]
     public async Task SignedOutVisitorCannotAccessTheForecast()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
 
         using var response = await client.GetAsync("/weatherforecast");
@@ -24,7 +24,7 @@ public class AccountApiTests
     [Fact]
     public async Task RegisteringAnAccountReturnsSuccessAndLeavesTheVisitorSignedOut()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
 
         using var registration = await SendAccountRequest(client, "register", Email, Password);
@@ -37,10 +37,10 @@ public class AccountApiTests
     [Fact]
     public async Task ARegisteredVisitorCanSignInAndReadTheirAccountAndForecast()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
+        using var registrationClient = app.CreateBrowser();
+        await RegisterAccount(registrationClient);
         using var client = app.CreateBrowser();
-        using var registration = await SendAccountRequest(client, "register", Email, Password);
-        registration.EnsureSuccessStatusCode();
 
         using var signIn = await SendAccountRequest(client, "sign-in", Email.ToUpperInvariant(), Password);
 
@@ -59,10 +59,9 @@ public class AccountApiTests
     [Fact]
     public async Task SigningOutRequiresATokenForTheSignedInAccountAndClearsItsSession()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
-        using var registration = await SendAccountRequest(client, "register", Email, Password);
-        registration.EnsureSuccessStatusCode();
+        await RegisterAccount(client);
         var anonymousToken = await GetRequestToken(client);
         using var signIn = await PostAccountRequest(client, "sign-in", anonymousToken, new { email = Email, password = Password });
         signIn.EnsureSuccessStatusCode();
@@ -85,10 +84,9 @@ public class AccountApiTests
     [Fact]
     public async Task RegisteringAnExistingEmailReturnsOneEmailError()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
-        using var registration = await SendAccountRequest(client, "register", Email, Password);
-        registration.EnsureSuccessStatusCode();
+        await RegisterAccount(client);
 
         using var duplicate = await SendAccountRequest(client, "register", Email.ToUpperInvariant(), Password);
 
@@ -103,7 +101,7 @@ public class AccountApiTests
     [InlineData(Email, "short", "Password")]
     public async Task RegistrationReturnsErrorsForInvalidFields(string email, string password, string field)
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
 
         using var response = await SendAccountRequest(client, "register", email, password);
@@ -116,10 +114,9 @@ public class AccountApiTests
     [Fact]
     public async Task AnIncorrectPasswordReturnsAnErrorWithoutCreatingASession()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
-        using var registration = await SendAccountRequest(client, "register", Email, Password);
-        registration.EnsureSuccessStatusCode();
+        await RegisterAccount(client);
 
         using var response = await SendAccountRequest(client, "sign-in", Email, "incorrect");
 
@@ -133,10 +130,9 @@ public class AccountApiTests
     [Fact]
     public async Task RepeatedFailedSignInsTemporarilyLockTheAccount()
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
-        using var registration = await SendAccountRequest(client, "register", Email, Password);
-        registration.EnsureSuccessStatusCode();
+        await RegisterAccount(client);
 
         for (var attempt = 0; attempt < 5; attempt++)
         {
@@ -155,13 +151,19 @@ public class AccountApiTests
     [InlineData("sign-in", "invalid-token")]
     public async Task PublicAccountActionsRejectMissingOrInvalidAntiforgeryTokens(string action, string? token)
     {
-        await using var app = new AccountApiFactory();
+        await using var app = await AccountApiFactory.StartAsync();
         using var client = app.CreateBrowser();
         await GetRequestToken(client);
 
         using var response = await PostAccountRequest(client, action, token, new { email = Email, password = Password });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private static async Task RegisterAccount(HttpClient client)
+    {
+        using var registration = await SendAccountRequest(client, "register", Email, Password);
+        Assert.Equal(HttpStatusCode.NoContent, registration.StatusCode);
     }
 
     private static async Task<HttpResponseMessage> SendAccountRequest(

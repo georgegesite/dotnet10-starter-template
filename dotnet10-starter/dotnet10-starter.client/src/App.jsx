@@ -117,109 +117,109 @@ function App() {
 }
 
 function Forecast({ onSessionExpired }) {
-    const [forecasts, setForecasts] = useState();
-    const [error, setError] = useState('');
+  const [forecasts, setForecasts] = useState()
+  const [error, setError] = useState('')
 
-    useEffect(() => {
-        const controller = new AbortController()
+  useEffect(() => {
+    const controller = new AbortController()
 
-        async function loadForecast() {
-            try {
-                const response = await fetch('/weatherforecast', { signal: controller.signal });
-                if (response.status === 401) {
-                    onSessionExpired()
-                    return
-                }
-                if (!response.ok) {
-                    throw new Error('The forecast service is unavailable. Please try again shortly.');
-                }
-                setForecasts(await response.json());
-            } catch {
-                if (!controller.signal.aborted) {
-                    setError('We couldn’t load the forecast. Refresh the page to try again.');
-                }
-            }
+    async function loadForecast() {
+      try {
+        const response = await fetch('/weatherforecast', { signal: controller.signal })
+        if (response.status === 401) {
+          onSessionExpired()
+          return
         }
+        if (!response.ok) {
+          throw new Error('The forecast service is unavailable. Please try again shortly.')
+        }
+        setForecasts(await response.json())
+      } catch {
+        if (!controller.signal.aborted) {
+          setError('We couldn’t load the forecast. Refresh the page to try again.')
+        }
+      }
+    }
 
-        loadForecast();
-        return () => controller.abort()
-    }, [onSessionExpired]);
+    loadForecast()
+    return () => controller.abort()
+  }, [onSessionExpired])
 
-    const temperatures = forecasts?.map((forecast) => forecast.temperatureC) ?? [];
-    const average = temperatures.length
-        ? Math.round(temperatures.reduce((total, temperature) => total + temperature, 0) / temperatures.length)
-        : null;
+  const temperatures = forecasts?.map((forecast) => forecast.temperatureC) ?? []
+  const average = temperatures.length
+    ? Math.round(temperatures.reduce((total, temperature) => total + temperature, 0) / temperatures.length)
+    : null
 
-    return (
-        <>
-                <section className="mb-8 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
-                    <div>
-                        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Your local outlook</p>
-                        <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl">
-                            Make room for the weather.
-                        </h1>
-                        <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
-                            A simple look at what the next few days have in store. Plan the week, one forecast at a time.
-                        </p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{forecasts ? `${forecasts.length}-day outlook` : 'Forecast'}</p>
-                        <p className="mt-1 text-lg font-semibold text-slate-900">{average === null ? (error ? 'Unavailable' : 'Loading…') : `${average}°C average`}</p>
-                    </div>
-                </section>
+  return (
+    <>
+      <section className="mb-8 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Your local outlook</p>
+          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl">
+            Make room for the weather.
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
+            A simple look at what the next few days have in store. Plan the week, one forecast at a time.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{forecasts ? `${forecasts.length}-day outlook` : 'Forecast'}</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">{average === null ? (error ? 'Unavailable' : 'Loading…') : `${average}°C average`}</p>
+        </div>
+      </section>
 
-                <section aria-labelledby="forecast-heading" className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_55px_-35px_rgba(15,23,42,0.3)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-8">
-                        <div>
-                            <h2 id="forecast-heading" className="text-lg font-semibold text-slate-900">Five day forecast</h2>
-                            <p className="mt-1 text-sm text-slate-500">Temperature and conditions at a glance</p>
-                        </div>
-                        {forecasts && <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Updated just now</span>}
-                    </div>
+      <section aria-labelledby="forecast-heading" className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_55px_-35px_rgba(15,23,42,0.3)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-8">
+          <div>
+            <h2 id="forecast-heading" className="text-lg font-semibold text-slate-900">Five day forecast</h2>
+            <p className="mt-1 text-sm text-slate-500">Temperature and conditions at a glance</p>
+          </div>
+          {forecasts && <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Updated just now</span>}
+        </div>
 
-                    {forecasts === undefined && !error && (
-                        <div role="status" className="flex items-center gap-3 px-5 py-12 text-sm text-slate-600 sm:px-8">
-                            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-                            Loading the latest forecast…
-                        </div>
-                    )}
+        {forecasts === undefined && !error && (
+          <div role="status" className="flex items-center gap-3 px-5 py-12 text-sm text-slate-600 sm:px-8">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
+            Loading the latest forecast…
+          </div>
+        )}
 
-                    {error && (
-                        <div role="alert" className="m-5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm leading-6 text-rose-800 sm:m-8">
-                            {error}
-                        </div>
-                    )}
+        {error && (
+          <div role="alert" className="m-5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm leading-6 text-rose-800 sm:m-8">
+            {error}
+          </div>
+        )}
 
-                    {forecasts && forecasts.length > 0 && (
-                        <div className="divide-y divide-slate-100 px-5 sm:px-8">
-                            {forecasts.map((forecast) => (
-                                <article key={forecast.date} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 sm:grid-cols-[1fr_1.4fr_1fr] sm:gap-6">
-                                    <div className="flex items-center gap-3">
-                                        <ForecastIcon summary={forecast.summary} />
-                                        <div>
-                                            <p className="font-semibold text-slate-900">{formatDay(forecast.date)}</p>
-                                            <p className="text-xs text-slate-500">{new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${forecast.date}T12:00:00`))}</p>
-                                        </div>
-                                    </div>
-                                    <p className="hidden text-sm font-medium text-slate-600 sm:block">{forecast.summary}</p>
-                                    <div className="text-right">
-                                        <p className="text-lg font-semibold text-slate-900">{forecast.temperatureC}°</p>
-                                        <p className="text-xs text-slate-500">{forecast.temperatureF}°F</p>
-                                    </div>
-                                    <p className="col-span-3 -mt-2 pl-[60px] text-sm font-medium text-slate-600 sm:hidden">{forecast.summary}</p>
-                                </article>
-                            ))}
-                        </div>
-                    )}
+        {forecasts && forecasts.length > 0 && (
+          <div className="divide-y divide-slate-100 px-5 sm:px-8">
+            {forecasts.map((forecast) => (
+              <article key={forecast.date} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 sm:grid-cols-[1fr_1.4fr_1fr] sm:gap-6">
+                <div className="flex items-center gap-3">
+                  <ForecastIcon summary={forecast.summary} />
+                  <div>
+                    <p className="font-semibold text-slate-900">{formatDay(forecast.date)}</p>
+                    <p className="text-xs text-slate-500">{new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${forecast.date}T12:00:00`))}</p>
+                  </div>
+                </div>
+                <p className="hidden text-sm font-medium text-slate-600 sm:block">{forecast.summary}</p>
+                <div className="text-right">
+                  <p className="text-lg font-semibold text-slate-900">{forecast.temperatureC}°</p>
+                  <p className="text-xs text-slate-500">{forecast.temperatureF}°F</p>
+                </div>
+                <p className="col-span-3 -mt-2 pl-[60px] text-sm font-medium text-slate-600 sm:hidden">{forecast.summary}</p>
+              </article>
+            ))}
+          </div>
+        )}
 
-                    {forecasts?.length === 0 && (
-                        <p className="px-5 py-12 text-center text-sm text-slate-500 sm:px-8">No forecast data is available right now.</p>
-                    )}
-                </section>
+        {forecasts?.length === 0 && (
+          <p className="px-5 py-12 text-center text-sm text-slate-500 sm:px-8">No forecast data is available right now.</p>
+        )}
+      </section>
 
-                <footer className="py-7 text-center text-xs text-slate-400">Forecast data provided by your local Daylight demo service.</footer>
-        </>
-    );
+      <footer className="py-7 text-center text-xs text-slate-400">Forecast data provided by your local Daylight demo service.</footer>
+    </>
+  )
 }
 
 export default App;

@@ -69,12 +69,12 @@ export default function AccountForm({ onSignIn, notice }) {
           <div>
             <label htmlFor="account-password" className="block text-sm font-semibold text-slate-800">Password</label>
             <input className={inputClass} id="account-password" name="password" type="password" required
-              autoComplete={registering ? 'new-password' : 'current-password'} maxLength={1024}
+              autoComplete={registering ? 'new-password' : 'current-password'}
               aria-describedby={registering ? 'password-requirements' : undefined}
               value={password} onChange={(event) => setPassword(event.target.value)} />
             {registering && (
               <p id="password-requirements" className="mt-2 text-sm leading-5 text-slate-600">
-                Use at least 6 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.
+                Use 6 to 1,024 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.
               </p>
             )}
           </div>
