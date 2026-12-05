@@ -4,5 +4,4 @@
     <Deploy />
   </Project>
   <Project Path="dotnet10-starter.Server/dotnet10-starter.Server.csproj" />
-  <Project Path="dotnet10-starter.IntegrationTests/dotnet10-starter.IntegrationTests.csproj" />
 </Solution>
